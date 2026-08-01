@@ -61,6 +61,119 @@ function getCachedJobs(term, location) {
 // back to /api/admin/event when the user clicks cards.
 let currentSearchId = null;
 
+// ===== source-site picker =====
+//
+// the user can pick which job boards to scrape. the backend already accepts
+// `sites: list[str]` in ScrapeRequest and filters unknown values; we just
+// need to read the checkboxes and ship them on the next search.
+//
+// supported sites + the server's default set come from /api/health, so the
+// UI is never out of sync with the backend. the static fallback list in
+// index.html is what's rendered until /api/health returns (or if it fails).
+
+const sitesRow = document.getElementById("sitesRow");
+const sitesSummary = document.getElementById("sitesSummary");
+let defaultSites = ["linkedin", "indeed", "glassdoor"];  // matches scraper.DEFAULT_SITES
+let supportedSites = ["linkedin", "indeed", "glassdoor", "zip_recruiter", "google"];
+
+function getSelectedSites() {
+  if (!sitesRow) return null;
+  const boxes = sitesRow.querySelectorAll('input[type="checkbox"][name="site"]');
+  const checked = [];
+  for (const b of boxes) {
+    if (b.checked) checked.push(b.value);
+  }
+  // if user has checked nothing OR everything, let the server pick its
+  // default. keeps the request shape identical to the pre-picker world.
+  if (checked.length === 0 || checked.length === boxes.length) return null;
+  return checked;
+}
+
+function setSelectedSites(values) {
+  if (!sitesRow) return;
+  const want = new Set(values || []);
+  for (const b of sitesRow.querySelectorAll('input[type="checkbox"][name="site"]')) {
+    b.checked = want.has(b.value);
+  }
+  updateSitesSummary();
+}
+
+function updateSitesSummary() {
+  if (!sitesRow || !sitesSummary) return;
+  const boxes = sitesRow.querySelectorAll('input[type="checkbox"][name="site"]');
+  const checked = [];
+  for (const b of boxes) if (b.checked) checked.push(b.value);
+  if (checked.length === 0) {
+    sitesSummary.textContent = "→ using server default";
+  } else if (checked.length === boxes.length) {
+    sitesSummary.textContent = "→ all sites";
+  } else {
+    sitesSummary.textContent = `→ ${checked.join(", ")}`;
+  }
+}
+
+// rebuild the chip row from the server's actual supported list, so the UI
+// tracks the backend's ALLOWED_SITES even if it changes later. preserves the
+// previous checked state where site names overlap.
+function renderSitesFromHealth(sitesSupported, sitesDefault) {
+  if (!sitesRow) return;
+  const prev = getSelectedSites();
+  // if user hasn't explicitly toggled, prev is null. when re-rendering we
+  // want the default sites pre-checked on first load, so handle that here.
+  sitesRow.innerHTML = "";
+  for (const s of sitesSupported) {
+    const lab = document.createElement("label");
+    lab.className = "site-chip";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.name = "site";
+    cb.value = s;
+    cb.dataset.site = s;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(" " + s));
+    sitesRow.appendChild(lab);
+  }
+  if (prev !== null) {
+    setSelectedSites(prev);
+  } else {
+    setSelectedSites(sitesDefault);
+  }
+  supportedSites = sitesSupported;
+  defaultSites = sitesDefault;
+  updateSitesSummary();
+}
+
+document.getElementById("sitesAll")?.addEventListener("click", () => {
+  if (!sitesRow) return;
+  for (const b of sitesRow.querySelectorAll('input[type="checkbox"][name="site"]')) b.checked = true;
+  updateSitesSummary();
+});
+document.getElementById("sitesNone")?.addEventListener("click", () => {
+  if (!sitesRow) return;
+  for (const b of sitesRow.querySelectorAll('input[type="checkbox"][name="site"]')) b.checked = false;
+  updateSitesSummary();
+});
+document.getElementById("sitesDefault")?.addEventListener("click", () => {
+  setSelectedSites(defaultSites);
+});
+// any click on a checkbox itself should refresh the summary
+sitesRow?.addEventListener("change", updateSitesSummary);
+updateSitesSummary();
+
+// fetch /api/health to (a) populate the site chips from the server and
+// (b) cache default sites for the "default" button. independent of the
+// version-display fetch below so the two can't interfere.
+(async () => {
+  try {
+    const r = await fetch("/api/health");
+    if (!r.ok) return;
+    const h = await r.json();
+    if (Array.isArray(h.sites_supported) && Array.isArray(h.sites_default)) {
+      renderSitesFromHealth(h.sites_supported, h.sites_default);
+    }
+  } catch {}
+})();
+
 function setStatus(text, level = "") {
   status.textContent = text;
   status.className = level;
@@ -369,6 +482,9 @@ form.addEventListener("submit", async (ev) => {
   // 2. in parallel: fire real backend scrape
   startProgress(term);
 
+  // collect the source-site selection (null = let server pick its default)
+  const sites = getSelectedSites();
+
   let realJobs = null;
   let realSearchId = null;
   let realError = null;
@@ -380,6 +496,7 @@ form.addEventListener("submit", async (ev) => {
         search_term: term,
         location: location,
         phone: currentPhone,  // may be null until user unlocks — backend accepts null
+        ...(sites ? { sites } : {}),
         ...(lastGeo ? { geo: lastGeo } : {}),
       }),
     });

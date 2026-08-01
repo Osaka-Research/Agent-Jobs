@@ -37,6 +37,85 @@ form {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
 }
+
+/* ===== source-site picker ===== */
+
+.sites-fieldset {
+  margin: 14px 0 0;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+.sites-fieldset > legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.sites-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.site-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+}
+.site-chip:hover {
+  border-color: var(--accent-dim);
+}
+.site-chip input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.site-chip:has(input:checked) {
+  background: rgba(61, 220, 151, 0.12);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.sites-actions {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+.sites-link {
+  background: transparent;
+  color: var(--accent);
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  cursor: pointer;
+  align-self: auto;
+}
+.sites-link:hover { color: var(--accent-dim); text-decoration: underline; }
+.sites-sep { color: var(--border); }
+.sites-summary {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
 .row {
   display: flex;
   gap: 10px;

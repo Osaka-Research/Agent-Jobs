@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Agent Jobs</title>
-<link rel="stylesheet" href="/static/style.css?v=7" />
+<link rel="stylesheet" href="/static/style.css?v=8" />
 </head>
 <body>
 <header>
@@ -27,6 +27,26 @@
     </label>
     <button type="submit">search</button>
   </div>
+  <fieldset id="sitesFieldset" class="sites-fieldset">
+    <legend>sources</legend>
+    <div class="sites-row" id="sitesRow">
+      <!-- checkboxes injected by app.js from /api/health (sites_supported + sites_default).
+           fallback static list below is what users see before /api/health returns. -->
+      <label class="site-chip"><input type="checkbox" name="site" value="linkedin" data-site="linkedin" /> linkedin</label>
+      <label class="site-chip"><input type="checkbox" name="site" value="indeed" data-site="indeed" /> indeed</label>
+      <label class="site-chip"><input type="checkbox" name="site" value="glassdoor" data-site="glassdoor" /> glassdoor</label>
+      <label class="site-chip"><input type="checkbox" name="site" value="zip_recruiter" data-site="zip_recruiter" /> zip rec.</label>
+      <label class="site-chip"><input type="checkbox" name="site" value="google" data-site="google" /> google</label>
+    </div>
+    <div class="sites-actions">
+      <button type="button" id="sitesAll" class="sites-link">all</button>
+      <span class="sites-sep">·</span>
+      <button type="button" id="sitesNone" class="sites-link">none</button>
+      <span class="sites-sep">·</span>
+      <button type="button" id="sitesDefault" class="sites-link">default</button>
+      <span id="sitesSummary" class="sites-summary"></span>
+    </div>
+  </fieldset>
 </form>
 
 <section id="status" aria-live="polite"></section>
@@ -54,6 +74,6 @@
   <span id="healthInfo"></span>
 </footer>
 
-<script src="/static/app.js?v=11"></script>
+<script src="/static/app.js?v=12"></script>
 </body>
 </html>
